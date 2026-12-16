@@ -287,6 +287,40 @@ public class SDKTests
   }
 
   [Fact]
+  public async Task ServiceUnavailableErrorKeepsItsErrorCode()
+  {
+    const string response = """
+    {
+      "type": "https://httpstatuses.io/503",
+      "title": "Service Unavailable",
+      "status": 503,
+      "detail": "Service Unavailable Detail",
+      "error_code": "sign_in_unavailable"
+    }
+    """;
+
+    _httpMessageHandlerMock.SetupRequest(_ => Task.FromResult(true)).ReturnsResponse(HttpStatusCode.ServiceUnavailable, new StringContent(response, Encoding.UTF8, "application/problem+json"));
+
+    var error = await Assert.ThrowsAsync<MonoCloudServiceUnavailableException>(() => _managementClient.Users.CreateUserAsync(new CreateUserRequest()));
+
+    Assert.Equal("Service Unavailable", error.Message);
+    Assert.Equal("sign_in_unavailable", error.ErrorCode);
+    Assert.Equal(503, error.Response?.Status);
+    Assert.Equal("Service Unavailable Detail", error.Response?.Detail);
+  }
+
+  [Fact]
+  public async Task ServiceUnavailableWithoutProblemDetailsKeepsItsMessage()
+  {
+    _httpMessageHandlerMock.SetupRequest(_ => Task.FromResult(true)).ReturnsResponse(HttpStatusCode.ServiceUnavailable, new StringContent("Down for maintenance", Encoding.UTF8, "text/plain"));
+
+    var error = await Assert.ThrowsAsync<MonoCloudServiceUnavailableException>(() => _managementClient.Users.CreateUserAsync(new CreateUserRequest()));
+
+    Assert.Equal("Down for maintenance", error.Message);
+    Assert.Null(error.ErrorCode);
+  }
+
+  [Fact]
   public async Task Bad_request_error_should_handle_correctly()
   {
     const string response = """

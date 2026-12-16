@@ -30,6 +30,7 @@ public class MonoCloudException : System.Exception
       422 when problemDetails is IdentityValidationProblemDetails v => new MonoCloudIdentityValidationException(v),
       422 when problemDetails is KeyValidationProblemDetails v => new MonoCloudKeyValidationException(v),
       429 => new MonoCloudResourceExhaustedException(problemDetails),
+      503 => new MonoCloudServiceUnavailableException(problemDetails),
       >= 500 => new MonoCloudServerException(problemDetails),
       _ => throw new System.Exception(string.IsNullOrEmpty(problemDetails.Title) ? "An Unknown Error Occurred" : problemDetails.Title)
     });
@@ -51,6 +52,7 @@ public class MonoCloudException : System.Exception
       409 => new MonoCloudConflictException(message ?? "Conflict"),
       422 => new MonoCloudModelStateException(message ?? "Unprocessible entity"),
       429 => new MonoCloudResourceExhaustedException(message ?? "Resource Exhausted"),
+      503 => new MonoCloudServiceUnavailableException(message ?? "Service Unavailable"),
       >= 500 => new MonoCloudServerException(message ?? "Server Error"),
       _ => throw new System.Exception(string.IsNullOrEmpty(message) ? "An Unknown Error Occurred" : message)
     });
