@@ -1,5 +1,11 @@
 # @monocloud/management-dotnet
 
+## 0.4.0
+
+### Minor Changes
+
+- 39b1c7f: Added `MonoCloudServiceUnavailableException` for 503 responses, which exposes the error code the api reports as `ErrorCode`. A 503 was previously reported as `MonoCloudServerException`, so code that catches that type for a 503 needs to catch the new one
+
 ## 0.3.0
 
 ### Minor Changes
