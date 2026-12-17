@@ -287,6 +287,29 @@ public class SDKTests
   }
 
   [Fact]
+  public async Task UnauthorizedErrorKeepsItsErrorCode()
+  {
+    const string response = """
+    {
+      "type": "https://httpstatuses.io/401",
+      "title": "Unauthorized",
+      "status": 401,
+      "detail": "Unauthorized Detail",
+      "error_code": "credentials_required"
+    }
+    """;
+
+    _httpMessageHandlerMock.SetupRequest(_ => Task.FromResult(true)).ReturnsResponse(HttpStatusCode.Unauthorized, new StringContent(response, Encoding.UTF8, "application/problem+json"));
+
+    var error = await Assert.ThrowsAsync<MonoCloudUnauthorizedException>(() => _managementClient.Users.CreateUserAsync(new CreateUserRequest()));
+
+    Assert.Equal("Unauthorized", error.Message);
+    Assert.Equal("credentials_required", error.ErrorCode);
+    Assert.Equal(401, error.Response?.Status);
+    Assert.Equal("Unauthorized Detail", error.Response?.Detail);
+  }
+
+  [Fact]
   public async Task ServiceUnavailableErrorKeepsItsErrorCode()
   {
     const string response = """

@@ -3,7 +3,7 @@ namespace MonoCloud.Management.Core.Exception;
 /// <summary>
 /// The MonoCloud Unauthorized Exception
 /// </summary>
-public class MonoCloudUnauthorizedException : MonoCloudRequestException
+public class MonoCloudUnauthorizedException : MonoCloudCodedException
 {
   /// <summary>
   /// Initializes the MonoCloudUnauthorizedException Class
