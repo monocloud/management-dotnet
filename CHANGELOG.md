@@ -1,5 +1,11 @@
 # @monocloud/management-dotnet
 
+## 0.5.0
+
+### Minor Changes
+
+- 5405c8f: Exposed `ErrorCode` on `MonoCloudUnauthorizedException`, which now derives from `MonoCloudCodedException`. The error code of a 401 was previously only readable from `Response.ErrorCode`
+
 ## 0.4.0
 
 ### Minor Changes
