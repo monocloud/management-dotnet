@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace MonoCloud.Management.Core.Base;
 
 /// <summary>
@@ -189,6 +191,26 @@ public class MonoCloudClientBase
   protected virtual void ThrowProblem(ProblemDetails problem) => MonoCloudException.ThrowErr(problem);
 
   private async Task HandleErrorResponse(HttpResponseMessage response, CancellationToken cancellationToken)
+  {
+    try
+    {
+      await ThrowErrorResponse(response, cancellationToken);
+    }
+    catch (MonoCloudResourceExhaustedException exception)
+    {
+      exception.RetryAfter = response.Headers.RetryAfter?.Delta;
+      exception.Limit = GetNumberHeader(response, "X-RateLimit-Limit");
+      exception.Remaining = GetNumberHeader(response, "X-RateLimit-Remaining");
+      exception.Reset = GetNumberHeader(response, "X-RateLimit-Reset") is { } reset ? DateTimeOffset.FromUnixTimeSeconds(reset).UtcDateTime : null;
+
+      throw;
+    }
+  }
+
+  private static long? GetNumberHeader(HttpResponseMessage response, string name) =>
+    response.Headers.TryGetValues(name, out var values) && long.TryParse(values.FirstOrDefault(), NumberStyles.None, CultureInfo.InvariantCulture, out var value) ? value : null;
+
+  private async Task ThrowErrorResponse(HttpResponseMessage response, CancellationToken cancellationToken)
   {
     if (response.Content.Headers.ContentType?.MediaType == "application/problem+json")
     {

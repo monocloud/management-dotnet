@@ -310,6 +310,54 @@ public class SDKTests
   }
 
   [Fact]
+  public async Task ResourceExhaustedErrorKeepsItsErrorCodeAndRateLimit()
+  {
+    const string response = """
+    {
+      "type": "https://httpstatuses.io/429",
+      "title": "Too Many Requests",
+      "status": 429,
+      "detail": "Too many requests.",
+      "error_code": "rate_limited"
+    }
+    """;
+
+    _httpMessageHandlerMock.SetupRequest(_ => Task.FromResult(true)).ReturnsResponse(HttpStatusCode.TooManyRequests, new StringContent(response, Encoding.UTF8, "application/problem+json"), message =>
+    {
+      message.Headers.Add("Retry-After", "12");
+      message.Headers.Add("X-RateLimit-Limit", "30");
+      message.Headers.Add("X-RateLimit-Remaining", "0");
+      message.Headers.Add("X-RateLimit-Reset", "1766486400");
+    });
+
+    var error = await Assert.ThrowsAsync<MonoCloudResourceExhaustedException>(() => _managementClient.Users.CreateUserAsync(new CreateUserRequest()));
+
+    Assert.Equal("Too Many Requests", error.Message);
+    Assert.Equal("rate_limited", error.ErrorCode);
+    Assert.Equal(429, error.Response?.Status);
+    Assert.Equal("Too many requests.", error.Response?.Detail);
+    Assert.Equal(TimeSpan.FromSeconds(12), error.RetryAfter);
+    Assert.Equal(30, error.Limit);
+    Assert.Equal(0, error.Remaining);
+    Assert.Equal(new DateTime(2025, 12, 23, 10, 40, 0, DateTimeKind.Utc), error.Reset);
+  }
+
+  [Fact]
+  public async Task ResourceExhaustedErrorWithoutProblemDetailsReadsTheHeadersItWasSent()
+  {
+    _httpMessageHandlerMock.SetupRequest(_ => Task.FromResult(true)).ReturnsResponse(HttpStatusCode.TooManyRequests, new StringContent("Too many requests."), message => message.Headers.Add("Retry-After", "12"));
+
+    var error = await Assert.ThrowsAsync<MonoCloudResourceExhaustedException>(() => _managementClient.Users.CreateUserAsync(new CreateUserRequest()));
+
+    Assert.Equal("Too many requests.", error.Message);
+    Assert.Null(error.ErrorCode);
+    Assert.Equal(TimeSpan.FromSeconds(12), error.RetryAfter);
+    Assert.Null(error.Limit);
+    Assert.Null(error.Remaining);
+    Assert.Null(error.Reset);
+  }
+
+  [Fact]
   public async Task ServiceUnavailableErrorKeepsItsErrorCode()
   {
     const string response = """
